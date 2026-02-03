@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- CHANGED TITLE TO NETFLIX -->
+    <title>NETFLIX</title>
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --primary-red: #E50914;
+            --bg-black: #141414;
+            --text-white: #ffffff;
+            --text-gray: #b3b3b3;
+            --transition-speed: 0.3s;
+            --z-nav: 1000;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--text-white);
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* --- NAVIGATION --- */
+        .navbar {
+            position: fixed; top: 0; width: 100%; height: 68px; padding: 0 4%;
+            display: flex; align-items: center; justify-content: space-between;
+            z-index: var(--z-nav);
+            background: linear-gradient(to bottom, rgba(0,0,0,0.7) 10%, rgba(0,0,0,0));
+            transition: background-color var(--transition-speed) ease;
+        }
+        .navbar.scrolled { background-color: rgb(20, 20, 20); }
+        .nav-left { display: flex; align-items: center; gap: 40px; }
+        
+        /* UPDATED LOGO STYLE FOR NETFLIX LOOK */
+        .logo { 
+            font-size: 28px; 
+            font-weight: bold; 
+            color: var(--primary-red); 
+            cursor: pointer; 
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        
+        .nav-links { display: flex; gap: 20px; list-style: none; font-size: 14px; }
+        .nav-links li a { color: #e5e5e5; cursor: pointer; transition: color 0.2s; }
+        .nav-links li a:hover, .nav-links li a.active { color: white; font-weight: bold; }
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .avatar { width: 32px; height: 32px; border-radius: 4px; cursor: pointer; }
+
+        @media (max-width: 800px) { .nav-links { display: none; } }
+
+        /* --- PAGE MANAGEMENT --- */
+        .view-section { display: none; min-height: 100vh; padding-top: 68px; }
+        .view-section.active { display: block; }
+
+        /* --- HERO SECTION --- */
+        .hero {
+            position: relative; height: 100vh; width: 100%;
+            background: url('https://s2.dmcdn.net/v/Yw_Z01efYLQaRfErb/x720') center center/cover no-repeat;
+            margin-top: -68px;
+        }
+        .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, #141414 0%, transparent 60%); }
+        .hero-content { position: absolute; bottom: 20%; left: 4%; max-width: 600px; z-index: 10; }
+        .hero-title { font-size: 3.5rem; margin-bottom: 1rem; text-transform: uppercase; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+        .hero-desc { font-size: 1.1rem; line-height: 1.5; margin-bottom: 1.5rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); max-width: 600px; }
+        .btn { border: none; border-radius: 4px; padding: 0.8rem 1.8rem; font-size: 1.1rem; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.8; }
+        .btn-play { background-color: white; color: black; }
+        .btn-info { background-color: rgba(109, 109, 109, 0.7); color: white; }
+
+        /* --- CONTENT ROWS --- */
+        .row-container { padding: 20px 0; padding-left: 4%; position: relative; margin-bottom: 20px; }
+        .row-header { font-size: 1.4rem; margin-bottom: 10px; font-weight: 600; color: #e5e5e5; }
+        .row-wrapper { position: relative; }
+        .row-scroll { display: flex; overflow-x: auto; overflow-y: hidden; gap: 10px; padding-right: 4%; scroll-behavior: smooth; scrollbar-width: none; }
+        .row-scroll::-webkit-scrollbar { display: none; }
+
+        /* --- CARD STYLES --- */
+        .card {
+            background-color: #222; border-radius: 4px; cursor: pointer;
+            transition: transform 0.3s ease, z-index 0s 0.1s; overflow: hidden;
+            position: relative;
+            flex: 0 0 250px;
+            aspect-ratio: 16 / 9;
+        }
+        
+        .card.portrait {
+            flex: 0 0 200px;
+            aspect-ratio: 2 / 3;
+        }
+
+        .card-img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .card-overlay {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.95) 10%, rgba(0,0,0,0) 100%);
+            padding: 20px 10px 10px 10px;
+            display: flex; flex-direction: column;
+            justify-content: flex-end;
+            opacity: 0.9;
+        }
+
+        .card-title { font-size: 0.95rem; font-weight: bold; line-height: 1.2; text-shadow: 1px 1px 2px black; }
+
+        .card:hover { transform: scale(1.3); z-index: 100; box-shadow: 0 0 20px rgba(0,0,0,0.7); }
+
+        .scroll-btn {
+            position: absolute; top: 0; bottom: 0; width: 4%; background: rgba(20, 20, 20, 0.5);
+            border: none; color: white; font-size: 2rem; cursor: pointer; z-index: 50;
+            display: flex; align-items: center; justify-content: center; opacity: 0;
+        }
+        .row-wrapper:hover .scroll-btn { opacity: 1; }
+        .scroll-btn:hover { background: rgba(20, 20, 20, 0.8); transform: scale(1.1); }
+        .scroll-btn.left { left: 0; } .scroll-btn.right { right: 0; }
+
+        /* --- CONTENT DETAIL PAGE --- */
+        .detail-hero {
+            height: 80vh; background-size: cover; background-position: center; position: relative;
+            display: flex; align-items: flex-end; padding-bottom: 50px;
+        }
+        .detail-overlay { position: absolute; inset: 0; background: linear-gradient(0deg, #141414 0%, transparent 60%); }
+        .detail-content { position: relative; z-index: 10; padding-left: 4%; max-width: 700px; }
+        .detail-title { font-size: 3.5rem; margin-bottom: 1rem; font-weight: 800; text-transform: uppercase; }
+        .detail-meta { display: flex; gap: 15px; margin-bottom: 1.5rem; color: var(--text-gray); font-weight: bold; }
+        .match-score { color: #46d369; }
+        .detail-desc { font-size: 1.1rem; line-height: 1.6; margin-bottom: 2rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); max-width: 600px; }
+        
+        .back-btn { background: transparent; border: 1px solid white; color: white; padding: 5px 15px; cursor: pointer; margin-bottom: 20px; }
+        .back-btn:hover { background: rgba(255,255,255,0.1); }
+
+        /* --- TV GRID PAGE --- */
+        .tv-header { height: 40vh; background: linear-gradient(to bottom, rgba(0,0,0,0.8), #141414), url('https://image.tmdb.org/t/p/original/dNX6tmHs7c2Yv2gD5p3qX5.jpg') center/cover; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+        .tv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; padding: 20px 4%; }
+        .tv-card { background-color: #333; border-radius: 4px; overflow: hidden; position: relative; cursor: pointer; aspect-ratio: 16/9; }
+        .tv-card.portrait { aspect-ratio: 2/3; }
+        .tv-card:hover { transform: scale(1.05); z-index: 10; }
+        .tv-card img { width: 100%; height: 100%; object-fit: cover; }
+        .tv-card .card-overlay { padding: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <nav class="navbar" id="navbar">
+        <div class="nav-left">
+            <!-- CHANGED LOGO TEXT TO NETFLIX -->
+            <div class="logo" onclick="router('home')">NETFLIX</div>
+            <ul class="nav-links">
+                <li><a onclick="router('home')" id="nav-home" class="active">Home</a></li>
+                <li><a onclick="router('tv')" id="nav-tv">All Movies</a></li>
+                <li><a onclick="scrollToRow('telugu-blockbusters')">Indian Hits</a></li>
+                <li><a onclick="scrollToRow('hollywood-hits')">Hollywood</a></li>
+            </ul>
+        </div>
+        <div class="nav-right">
+            <svg class="icon" viewBox="0 0 24 24" style="width:24px;height:24px;fill:white;cursor:pointer"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <img src="https://upload.wikimedia.org/wikipedia/commons/0/0b/Netflix-avatar.png" alt="User" class="avatar">
+        </div>
+    </nav>
+
+    <!-- === HOME PAGE === -->
+    <section id="view-home" class="view-section active">
+        <div class="hero">
+            <div class="hero-content">
+                <h1 class="hero-title">Salaar</h1>
+                <p class="hero-desc">A fearless revolutionary and an officer in the British force alongside their deep friendship and battle for freedom.</p>
+                <div class="hero-buttons">
+                    <button class="btn btn-play" onclick="openContent(1)">&#9658; Play</button>
+                    <button class="btn btn-info" onclick="openContent(1)">&#8505; More Info</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Indian/Telugu Blockbusters (Portrait Posters) -->
+        <section class="row-container" id="telugu-blockbusters">
+            <h3 class="row-header">Indian Hits</h3>
+            <div class="row-wrapper">
+                <button class="scroll-btn left" onclick="scrollRow(this, -1)">&#8249;</button>
+                <div class="row-scroll" id="row-telugu">
+                    <!-- JS Injected Cards -->
+                </div>
+                <button class="scroll-btn right" onclick="scrollRow(this, 1)">&#8250;</button>
+            </div>
+        </section>
+
+        <!-- Hollywood Hits (Landscape Backdrops) -->
+        <section class="row-container" id="hollywood-hits">
+            <h3 class="row-header">Hollywood Hits</h3>
+            <div class="row-wrapper">
+                <button class="scroll-btn left" onclick="scrollRow(this, -1)">&#8249;</button>
+                <div class="row-scroll" id="row-english">
+                    <!-- JS Injected Cards -->
+                </div>
+                <button class="scroll-btn right" onclick="scrollRow(this, 1)">&#8250;</button>
+            </div>
+        </section>
+    </section>
+
+    <!-- === TV / ALL MOVIES PAGE === -->
+    <section id="view-tv" class="view-section">
+        <div class="tv-header">
+            <h1>Browse All Movies</h1>
+            <p>English & Indian Collection</p>
+        </div>
+        <div class="tv-grid" id="grid-all">
+            <!-- JS Injected Grid -->
+        </div>
+    </section>
+
+    <!-- === CONTENT DETAIL PAGE === -->
+    <section id="view-detail" class="view-section">
+        <div class="detail-hero" id="detail-bg">
+            <div class="detail-overlay"></div>
+            <div class="detail-content">
+                <button class="back-btn" onclick="router('home')"> &#8592; Back to Home</button>
+                <h1 class="detail-title" id="detail-title">Title</h1>
+                <div class="detail-meta">
+                    <span class="match-score">98% Match</span>
+                    <span>2023</span>
+                    <span>4K UHD</span>
+                </div>
+                <p class="detail-desc" id="detail-desc">
+                    Description goes here.
+                </p>
+                <div class="hero-buttons">
+                    <button class="btn btn-play">&#9658; Play</button>
+                    <button class="btn btn-info">+ My List</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // --- 1. MOVIE DATA WITH REAL IMAGE URLS ---
+        const movies = [
+            // Indian (Portrait URLs) - Added 'category' and 'isPortrait' properties to fix row rendering
+            { id: 1, name:"RRR", img:"https://tse3.mm.bing.net/th/id/OIP.QLkj3h2KMn5IAASiXQ--jgHaLH?rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://www.youtube.com/embed/f_vbAtFSEc0", category: "telugu", isPortrait: true, title: "RRR", desc: "A fearless revolutionary and an officer in the British force alongside their deep friendship and battle for freedom." },
+            { id: 2, name:"Baahubali 1", img:"https://tse1.mm.bing.net/th/id/OIP.QRpGjZ-Bj8blp4U61C9cHgHaK-?rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://www.youtube.com/embed/sOEg_YZQsTI", category: "telugu", isPortrait: true, title: "Baahubali: The Beginning", desc: "A young prince is destined to become a great warrior and king." },
+            { id: 3, name:"Baahubali 2", img:"https://th.bing.com/th/id/OIP.bN9ZG8__URZYeFTF2ggKsAHaF7?o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://youtu.be/qD-6d8Wo3do", category: "telugu", isPortrait: true, title: "Baahubali 2: The Conclusion", desc: "When Shivudu, the king's son, learns about his heritage, he begins to look for answers." },
+            { id: 4, name:"Pushpa", img:"https://th.bing.com/th/id/OIP.RphdwrknN3FzI1DtqeXqRwHaDt?o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://www.youtube.com/embed/Q1NKMPhP8PY", category: "telugu", isPortrait: true, title: "Pushpa: The Rise", desc: "A coolie rises through the ranks of a red sandalwood smuggling syndicate." },
+            { id: 5, name:"Pushpa 2", img:"https://www.cinemamanishi.com/wp-content/uploads/2024/04/pushpa-2-1-1.png", video:"https://www.youtube.com/embed/1nF5k8k0F8k", category: "telugu", isPortrait: true, title: "Pushpa 2: The Rule", desc: "The continued story of Pushpa Raj and his clash with the law." },
+            { id: 6, name:"Salaar", img:"https://th.bing.com/th/id/OIF.BuFToWQuqS5PhupBDKICew?o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://www.youtube.com/embed/bUR_FKt7Iso", category: "telugu", isPortrait: true, title: "Salaar: Cease Fire", desc: "Two friends turn into fierce enemies due to circumstances." },
+            { id: 7, name:"KGF 1", img:"https://tse2.mm.bing.net/th/id/OIP.bXeVP7BgjwjZAGSVJxr_owHaEK?rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://www.youtube.com/embed/qXgF-iJ_ezE", category: "telugu", isPortrait: true, title: "KGF Chapter 1", desc: "A young man embarks on a mission to become the king of the gold fields." },
+            { id: 8, name:"KGF 2", img:"https://tse2.mm.bing.net/th/id/OIP.bXeVP7BgjwjZAGSVJxr_owHaEK?rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://www.youtube.com/embed/JKa05nyUmuQ", category: "telugu", isPortrait: true, title: "KGF Chapter 2", desc: "The blood-soaked land of Kolar Gold Fields has a new overlord." },
+            { id: 9, name:"Sarkaru Vaari Paata", img:"https://assets.voxcinemas.com/posters/P_HO00009036.jpg", video:"https://www.youtube.com/embed/7R1J0q9V0W0", category: "telugu", isPortrait: true, title: "Sarkaru Vaari Paata", desc: "A bank officer goes after a fraudster who commits financial crimes." },
+            { id: 10, name:"Ala Vaikunta Puramulo", img:"https://th.bing.com/th/id/OIP.XlJ_zzxxCrnG6EwANptdegHaKg?o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://www.youtube.com/embed/SkENAjfVoNI", category: "telugu", isPortrait: true, title: "Ala Vaikunthapurramuloo", desc: "Two sons are switched at birth, leading to a life of privilege for one." },
+            { id: 11, name:"DJ Tillu", img:"https://tse2.mm.bing.net/th/id/OIP.A6i-3IUw7h-MRcFQsj6_WgHaLH?rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://www.youtube.com/embed/6wK1K0tWf8A", category: "telugu", isPortrait: true, title: "DJ Tillu", desc: "A carefree young man gets entangled in a murder mystery." },
+            { id: 12, name:"Arjun Reddy", img:"https://tse3.mm.bing.net/th/id/OIP.NtGGCYu-0z9NefXvlI2FWwHaEU?rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://www.youtube.com/embed/aozErj9NqeE", category: "telugu", isPortrait: true, title: "Arjun Reddy", desc: "A short-tempered house surgeon gets used to drugs and drinks when his girlfriend is forced to marry another person." },
+            { id: 13, name:"Magadheera", img:"https://tse1.mm.bing.net/th/id/OIP.8mOWTmAQUgMNKtPjGMkI0gHaFj?rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://www.youtube.com/embed/2kW2Xz9vQpE", category: "telugu", isPortrait: true, title: "Magadheera", desc: "A warrior dies protecting his lover, only to be reborn centuries later." },
+            { id: 14, name:"Rangasthalam", img:"https://i.ytimg.com/vi/DRT_w7QBfek/maxresdefault.jpg", video:"https://www.youtube.com/embed/0g9pZp9hP9M", category: "telugu", isPortrait: true, title: "Rangasthalam", desc: "Maidens suffering in a village under a tyrant president rise up." },
+            { id: 15, name:"Eega", img:"https://tse2.mm.bing.net/th/id/OIP.DWBKuVuqxILYaSxf4PmMjwHaJ4?rs=1&pid=ImgDetMain&o=7&rm=3", video:"https://www.youtube.com/embed/0v1KqfW6r3E", category: "telugu", isPortrait: true, title: "Eega", desc: "A murdered man is reincarnated as a housefly and seeks revenge." },
+            { id: 16, name:"Vikramarkudu", img:"https://m.media-amazon.com/images/M/MV5BYzA0MzYxYjctOTg3Ny00ZTg0LTkxYTMtOTY1MDg5N2M1MjkyXkEyXkFqcGc@._V1_.jpg", video:"https://www.youtube.com/embed/1G6W9k0y4nE", category: "telugu", isPortrait: true, title: "Vikramarkudu", desc: "A thief finds himself mistaken for a lookalike who was a brave cop." },
+
+            // English / Hollywood (Landscape Backdrop URLs)
+           
+            { 
+                id: 19, 
+                title: "The Dark Knight", 
+                img: "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg", 
+                isPortrait: false,
+                category: "english", 
+                desc: "Batman raises the stakes in his war on crime with the help of Lt. Jim Gordon and District Attorney Harvey Dent." 
+            },
+            { 
+                id: 20, 
+                title: "Avatar", 
+                img: "https://image.tmdb.org/t/p/w500/t6HIqrRAclMCA60NsSmeqe9RmNV.jpg", 
+                isPortrait: false,
+                category: "english", 
+                desc: "A paraplegic Marine dispatched to the moon Pandora on a unique mission becomes torn between following his orders and protecting the world he feels is his home." 
+            },
+            { 
+                id: 21, 
+                title: "John Wick", 
+                img: "https://image.tmdb.org/t/p/w500/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg", 
+                isPortrait: false,
+                category: "english", 
+                desc: "An ex-hit-man comes out of retirement to track down the gangsters that killed his dog and took everything from him." 
+            }
+        ];
+
+        // --- 2. RENDER FUNCTIONS ---
+        function createCardHTML(movie, isGrid = false) {
+            // Add 'portrait' class if the movie is a poster
+            const portraitClass = movie.isPortrait ? 'portrait' : '';
+            const cardBaseClass = isGrid ? 'tv-card' : 'card';
+            const combinedClasses = `${cardBaseClass} ${portraitClass}`;
+
+            return `
+                <div class="${combinedClasses}" onclick="openContentById(${movie.id})">
+                    <img src="${movie.img}" class="card-img" alt="${movie.title}">
+                    <div class="card-overlay">
+                        <div class="card-title">${movie.title}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function initApp() {
+            const teluguRow = document.getElementById('row-telugu');
+            const englishRow = document.getElementById('row-english');
+            const allGrid = document.getElementById('grid-all');
+
+            movies.forEach(movie => {
+                const cardHTML = createCardHTML(movie);
+
+                // Populate Home Rows
+                if(movie.category === 'telugu') {
+                    teluguRow.innerHTML += cardHTML;
+                } else {
+                    englishRow.innerHTML += cardHTML;
+                }
+
+                // Populate All Movies Grid
+                allGrid.innerHTML += createCardHTML(movie, true);
+            });
+        }
+
+        // --- 3. ROUTING & INTERACTION ---
+        function router(pageId) {
+            const sections = document.querySelectorAll('.view-section');
+            sections.forEach(s => s.classList.remove('active'));
+
+            const target = document.getElementById('view-' + pageId);
+            if(target) target.classList.add('active');
+
+            document.querySelectorAll('.nav-links a').forEach(l => l.classList.remove('active'));
+            const navItem = document.getElementById('nav-' + pageId);
+            if(navItem) navItem.classList.add('active');
+
+            window.scrollTo(0,0);
+        }
+
+        function scrollToRow(id) {
+            router('home');
+            setTimeout(() => {
+                const el = document.getElementById(id);
+                if(el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+
+        // --- 4. CONTENT DETAIL LOGIC ---
+        function openContentById(id) {
+            const movie = movies.find(m => m.id === id);
+            if(movie) {
+                document.getElementById('detail-title').innerText = movie.title;
+                document.getElementById('detail-desc').innerText = movie.desc;
+                document.getElementById('detail-bg').style.backgroundImage = `url('${movie.img}')`;
+                router('detail');
+            }
+        }
+        
+        function openContent() {
+            openContentById(1); // Open RRR for Hero Play button
+        }
+
+        // --- 5. SCROLL EFFECTS ---
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) navbar.classList.add('scrolled');
+            else navbar.classList.remove('scrolled');
+        });
+
+        function scrollRow(btn, dir) {
+            const wrapper = btn.parentElement;
+            const row = wrapper.querySelector('.row-scroll');
+            row.scrollLeft += dir * window.innerWidth * 0.8;
+        }
+
+        // Start
+        initApp();
+    </script>
+</body>
+</html>
